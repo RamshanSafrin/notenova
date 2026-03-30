@@ -22,13 +22,15 @@ app.use('/api/auth', authRoutes);
 app.use('/api/notes', noteRoutes);
 
 // MongoDB Connection
-mongoose.connect('mongodb+srv://notenova:234567810@notenova-cluster.enydzon.mongodb.net/?appName=notenova-cluster/notenova')
+// MongoDB Connection
+mongoose.connect(process.env.MONGO_URI)
     .then(() => {
-        console.log('MongoDB Connected Successfully');
-        // Start server ONLY after DB connects
-        app.listen(PORT, () => console.log(`Server explicitly running on port ${PORT}`));
+        console.log('MongoDB Atlas Connected');
+        app.listen(PORT, () =>
+            console.log(`Server running on port ${PORT}`)
+        );
     })
     .catch(err => {
-        console.error('MongoDB connection error. Server not started.', err.message);
-        process.exit(1); // Prevent server crash/hanging
+        console.error('MongoDB connection error:', err.message);
+        process.exit(1);
     });
