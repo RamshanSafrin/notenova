@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="noteNovaApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteNova – Smart Notes Manager</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</head>
+
+<body ng-controller="NoteController" ng-cloak ng-class="{'dark-mode': isDarkMode}">
+
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div class="logo">
+                    <i class="fa-solid fa-layer-group"></i> Note<span>Nova</span>
+                </div>
+                <div class="header-actions">
+                    <span class="user-greeting" ng-if="isLoggedIn">Hi, {{ currentUser.username }}</span>
+                    <button class="theme-toggle" ng-click="toggleTheme()" title="Toggle Theme">
+                        <i class="fa-solid" ng-class="isDarkMode ? 'fa-sun' : 'fa-moon'"></i>
+                    </button>
+                    <button class="logout-btn" ng-if="isLoggedIn" ng-click="logout()" title="Secure Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="subtitle">Smart Notes Manager</div>
+        </header>
+
+        <!-- Authentication View -->
+        <div class="auth-section" ng-show="!isLoggedIn">
+            <div class="auth-card note-form-card">
+                <div class="auth-tabs">
+                    <button ng-class="{'active': authMode === 'login'}" ng-click="authMode = 'login'">Sign In</button>
+                    <button ng-class="{'active': authMode === 'register'}" ng-click="authMode = 'register'">Sign
+                        Up</button>
+                </div>
+
+                <form ng-submit="submitAuth()">
+                    <div class="form-group" ng-if="authMode === 'register'">
+                        <label>Username</label>
+                        <input type="text" class="form-control" ng-model="authForm.username"
+                            placeholder="Pick a username" ng-required="authMode === 'register'">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" class="form-control" ng-model="authForm.email" placeholder="you@domain.com"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" class="form-control" ng-model="authForm.password" placeholder="••••••••"
+                            required>
+                    </div>
+
+                    <div class="auth-error" ng-if="authError"><i class="fa-solid fa-circle-exclamation"></i> {{
+                        authError }}</div>
+
+                    <button type="submit" class="btn-submit">
+                        <i class="fa-solid fa-lock" ng-if="authMode === 'login'"></i>
+                        <i class="fa-solid fa-user-plus" ng-if="authMode === 'register'"></i>
+                        {{ authMode === 'login' ? 'Access Notes' : 'Create Account' }}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Dashboard View -->
+        <div class="main-content" ng-show="isLoggedIn">
+
+            <!-- Left Panel: Form -->
+            <section class="form-section">
+                <div class="note-form-card">
+                    <h2>
+                        <span ng-if="!isEditing"><i class="fa-solid fa-pen-nib"></i> Compose Note</span>
+                        <span ng-if="isEditing"><i class="fa-solid fa-pen-to-square"></i> Edit Note</span>
+                        <button ng-if="isEditing" ng-click="resetForm()" class="cancel-btn">Cancel</button>
+                    </h2>
+
+                    <form ng-submit="submitNote()">
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" class="form-control" ng-model="currentNote.title"
+                                placeholder="Note title..." required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Mood / Category tag</label>
+                            <select class="form-control" ng-model="currentNote.tagId" ng-change="onTagChange()"
+                                required>
+                                <option value="" disabled>Select Mood...</option>
+                                <option ng-repeat="tag in tags" value="{{tag.id}}">{{tag.name}}</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Color Identifier</label>
+                            <div class="color-palette">
+                                <div class="color-swatch" ng-repeat="c in colors" ng-style="{'background-color': c}"
+                                    ng-class="{'selected': currentNote.color === c}" ng-click="currentNote.color = c">
+                                    <i class="fa-solid fa-check" ng-if="currentNote.color === c"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Reminder (Optional)</label>
+                            <input type="date" class="form-control" ng-model="currentNote.reminderDate">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea class="form-control" ng-model="currentNote.description"
+                                placeholder="Write your thoughts here..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-submit" ng-class="{'btn-edit': isEditing}">
+                            <i class="fa-solid" ng-class="isEditing ? 'fa-check' : 'fa-plus'"></i>
+                            {{ isEditing ? 'Update Note' : 'Add Note' }}
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right Panel -->
+            <section class="notes-section">
+                <div class="search-container">
+                    <i class="fa-solid fa-search search-icon"></i>
+                    <input type="text" class="search-input" ng-model="searchText"
+                        placeholder="Search by title, description or tag...">
+                </div>
+
+                <div class="empty-state" ng-if="(notes | filter:searchText).length === 0">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <h3>No notes found</h3>
+                    <p>Create your first note to get started!</p>
+                </div>
+
+                <!-- Due Today -->
+                <div class="notes-category" ng-if="(notes | filter:searchText | filter:isDueTodayFilter).length > 0">
+                    <h3 class="category-title"><i class="fa-regular fa-clock"></i> Due Today</h3>
+                    <div class="notes-grid">
+                        <div class="note-card due-today"
+                            ng-repeat="note in notes | filter:searchText | filter:isDueTodayFilter | orderBy:'-updatedAt' track by note._id || note.id"
+                            ng-style="{'border-left-color': note.color}">
+                            <ng-include src="'note-card-template.html'"></ng-include>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pinned Notes -->
+                <div class="notes-category" ng-if="(notes | filter:searchText | filter:isPinnedFilter).length > 0">
+                    <h3 class="category-title"><i class="fa-solid fa-thumbtack"></i> Pinned Notes</h3>
+                    <div class="notes-grid">
+                        <div class="note-card"
+                            ng-repeat="note in notes | filter:searchText | filter:isPinnedFilter | orderBy:'-updatedAt' track by note._id || note.id"
+                            ng-style="{'border-left-color': note.color}">
+                            <ng-include src="'note-card-template.html'"></ng-include>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other Notes -->
+                <div class="notes-category" ng-if="(notes | filter:searchText | filter:isOtherFilter).length > 0">
+                    <h3 class="category-title"><i class="fa-regular fa-note-sticky"></i> Other Notes</h3>
+                    <div class="notes-grid">
+                        <div class="note-card"
+                            ng-repeat="note in notes | filter:searchText | filter:isOtherFilter | orderBy:'-updatedAt' track by note._id || note.id"
+                            ng-style="{'border-left-color': note.color}">
+                            <ng-include src="'note-card-template.html'"></ng-include>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Template for note card content -->
+    <script type="text/ng-template" id="note-card-template.html">
+        <button class="btn-pin" title="Pin Note" ng-class="{'pinned': note.isPinned}" ng-click="togglePin(note)">
+            <i class="fa-solid fa-thumbtack"></i>
+        </button>
+
+        <div class="tag-badge" ng-style="{'background-color': getBadgeBg(note.color), 'color': note.color}">
+            {{ getTagName(note.tagId) }}
+        </div>
+
+        <h3 class="note-title">{{ note.title }}</h3>
+        <div class="note-desc">{{ note.description }}</div>
+
+        <div class="note-meta">
+            <span class="reminder-badge" ng-if="note.reminderDate" ng-class="{'is-due': isDueTodayFilter(note)}">
+                <i class="fa-regular fa-bell"></i> 
+                {{ note.reminderDate | date:'mediumDate' }}
+            </span>
+            <span class="created-date" ng-if="!note.reminderDate">
+                <i class="fa-regular fa-calendar" style="margin-right:0.35rem"></i> 
+                {{ note.updatedAt | date:'shortDate' }}
+            </span>
+        </div>
+
+        <div class="note-actions">
+            <button class="action-btn btn-edit" title="Edit" ng-click="editNote(note)">
+                <i class="fa-regular fa-pen-to-square"></i>
+            </button>
+            <button class="action-btn btn-delete" title="Delete" ng-click="deleteNote(note._id || note.id)">
+                <i class="fa-regular fa-trash-can"></i>
+            </button>
+        </div>
+    </script>
+
+</body>
+
+</html>
