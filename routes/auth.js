@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const JWT_SECRET = 'notenova_supersecret_jwt_key_2026';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // @route POST /api/auth/register
 router.post('/register', async (req, res) => {

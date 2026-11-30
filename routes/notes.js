@@ -3,7 +3,7 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const Note = require('../models/Note');
 
-const JWT_SECRET = 'notenova_supersecret_jwt_key_2026';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Middleware to verify token securely isolates user notes
 const auth = (req, res, next) => {
